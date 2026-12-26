@@ -30,7 +30,7 @@ secrets.json
 *.pfx
 *.key
 
-# ---------- Node / Next.js (ecomfrontend) ----------
+# ---------- Node / Next.js (frontend) ----------
 node_modules/
 .next/
 out/
@@ -54,3 +54,7 @@ yarn-error.log*
 .DS_Store
 Thumbs.db
 *.swp
+
+# ---------- Local AI assistant instructions (kept out of the repo) ----------
+CLAUDE.md
+AGENTS.md
