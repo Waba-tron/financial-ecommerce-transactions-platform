@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="FinancialEcommerceTransactionsPlatform.API/FinancialEcommerceTransactionsPlatform.API.csproj" />
+  <Project Path="FinancialEcommerceTransactionsPlatform.Application/FinancialEcommerceTransactionsPlatform.Application.csproj" />
+  <Project Path="FinancialEcommerceTransactionsPlatform.Domain/FinancialEcommerceTransactionsPlatform.Domain.csproj" />
+  <Project Path="FinancialEcommerceTransactionsPlatform.Infrastructure/FinancialEcommerceTransactionsPlatform.Infrastructure.csproj" />
+</Solution>
