@@ -7,7 +7,6 @@ export type AdminPageData = {
   productTypes: ProductType[];
 };
 
-/** Loads everything the admin products page renders, failing on the first error. */
 export async function loadAdminPageData(params: {
   page: number;
   pageSize: number;

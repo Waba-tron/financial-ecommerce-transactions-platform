@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import {
   Alert,
   Button,
@@ -18,25 +18,15 @@ import {
   TableRow,
   TextField,
 } from "@mui/material";
+import { Controller, useForm } from "react-hook-form";
 import {
   createProduct,
   deleteProduct,
   updateProduct,
   type Product,
-  type ProductParams,
+  type ProductValuesInput,
 } from "@/actions/products";
 import type { ProductType } from "@/components/shop/ProductTypeSelect";
-import { validationMessages } from "@/lib/apiError";
-
-type FormState = ProductParams & { id: number | null };
-
-const emptyForm = (productTypeId: number): FormState => ({
-  id: null,
-  name: "",
-  description: "",
-  price: 0,
-  productTypeId,
-});
 
 export function AdminProducts({
   initialProducts,
@@ -46,101 +36,93 @@ export function AdminProducts({
   productTypes: ProductType[];
 }) {
   const [products, setProducts] = useState<Product[]>(initialProducts);
-  const [form, setForm] = useState<FormState | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<string[]>([]);
+  const [isSaving, startSaving] = useTransition();
 
   const defaultTypeId = productTypes[0]?.id ?? 0;
 
+  const { control, handleSubmit, reset } = useForm<ProductValuesInput>({
+    defaultValues: {
+      name: "",
+      description: "",
+      price: 0,
+      productTypeId: defaultTypeId,
+    },
+  });
+
   const openCreate = () => {
     setError(null);
-    setForm(emptyForm(defaultTypeId));
+    setEditingId(null);
+    reset({
+      name: "",
+      description: "",
+      price: 0,
+      productTypeId: defaultTypeId,
+    });
+    setIsFormOpen(true);
   };
 
   const openEdit = (product: Product) => {
     setError(null);
-    setForm({
-      id: product.id,
+    setEditingId(product.id);
+    reset({
       name: product.name,
       description: product.description,
       price: product.price,
       productTypeId: product.productTypeId,
     });
+    setIsFormOpen(true);
   };
 
-  const closeForm = () => setForm(null);
+  const closeForm = () => setIsFormOpen(false);
 
-  const handleSave = async () => {
-
-    if (!form) return;
-    setSaving(true);
+  const onSubmit = (productInputValues: ProductValuesInput) => {
     setError(null);
-    setFieldErrors([]);
 
-    const product: ProductParams = {
-      name: form.name,
-      description: form.description,
-      price: form.price,
-      productTypeId: form.productTypeId,
-    };
+    startSaving(async () => {
+      const response =
+        editingId == null
+          ? await createProduct(productInputValues)
+          : await updateProduct(editingId, productInputValues);
 
-    const response =
-      form.id == null
-        ? await createProduct(product)
-        : await updateProduct(form.id, product);
+      if (!response.ok) {
+        setError(response.error);
+        return;
+      }
 
-    if (!response.ok) {
-      setError(response.error);
-      setFieldErrors(validationMessages(response));
-      setSaving(false);
-      return;
-    }
+      const savedProduct = response.data;
 
-    const saved = response.data;
-    setProducts((prev) =>
-      form.id == null
-        ? [...prev, saved]
-        : prev.map((p) => (p.id === saved.id ? saved : p)),
-    );
+      if (editingId == null) {
+        setProducts((products) => [...products, savedProduct]);
+      } else {
+        setProducts((products) => products.map((product) => product.id === savedProduct.id ? savedProduct : product));
+      }
 
-    setForm(null);
-    setSaving(false);
+      setIsFormOpen(false);
+    });
   };
 
   const handleDelete = async (id: number) => {
     setDeletingId(id);
     setError(null);
-    setFieldErrors([]);
 
     const response = await deleteProduct(id);
 
     if (!response.ok) {
       setError(response.error);
-    }
-    else {
-      setProducts((prev) => prev.filter((p) => p.id !== id));
-      setDeletingId(null);
-
+    } else {
+      setProducts((products) => products.filter((p) => p.id !== id));
     }
 
+    setDeletingId(null);
   };
 
   return (
     <Stack spacing={2}>
-      {error && (
-        <Alert severity="error">
-          {error}
-          {fieldErrors.length > 0 && (
-            <ul style={{ margin: "4px 0 0", paddingInlineStart: 20 }}>
-              {fieldErrors.map((message) => (
-                <li key={message}>{message}</li>
-              ))}
-            </ul>
-          )}
-        </Alert>
-      )}
+      {error && <Alert severity="error">{error}</Alert>}
 
       <Stack direction="row" sx={{ justifyContent: "flex-end" }}>
         <Button variant="contained" onClick={openCreate}>
@@ -189,68 +171,99 @@ export function AdminProducts({
         </Table>
       </Paper>
 
-      <Dialog open={form != null} onClose={closeForm} fullWidth maxWidth="sm">
-        <DialogTitle>
-          {form?.id == null ? "Add product" : "Edit product"}
-        </DialogTitle>
-        <DialogContent>
-          <Stack spacing={2} sx={{ mt: 1 }}>
-            <TextField
-              label="Name"
-              value={form?.name ?? ""}
-              onChange={(e) =>
-                setForm((f) => (f ? { ...f, name: e.target.value } : f))
-              }
-              fullWidth
-            />
-            <TextField
-              label="Description"
-              value={form?.description ?? ""}
-              onChange={(e) =>
-                setForm((f) =>
-                  f ? { ...f, description: e.target.value } : f,
-                )
-              }
-              fullWidth
-              multiline
-              minRows={2}
-            />
-            <TextField
-              label="Price"
-              type="number"
-              value={form?.price ?? 0}
-              onChange={(e) =>
-                setForm((f) =>
-                  f ? { ...f, price: Number(e.target.value) } : f,
-                )
-              }
-              fullWidth
-            />
-            <TextField
-              label="Product type"
-              select
-              value={form?.productTypeId ?? ""}
-              onChange={(e) =>
-                setForm((f) =>
-                  f ? { ...f, productTypeId: Number(e.target.value) } : f,
-                )
-              }
-              fullWidth
-            >
-              {productTypes.map((type) => (
-                <MenuItem key={type.id} value={type.id}>
-                  {type.name}
-                </MenuItem>
-              ))}
-            </TextField>
-          </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={closeForm}>Cancel</Button>
-          <Button variant="contained" loading={saving} onClick={handleSave}>
-            Save
-          </Button>
-        </DialogActions>
+      <Dialog open={isFormOpen} onClose={closeForm} fullWidth maxWidth="sm">
+        <form onSubmit={handleSubmit(onSubmit)} noValidate>
+          <DialogTitle>
+            {editingId == null ? "Add product" : "Edit product"}
+          </DialogTitle>
+          <DialogContent>
+            <Stack spacing={2} sx={{ mt: 1 }}>
+              {error && <Alert severity="error">{error}</Alert>}
+              <Controller
+                name="name"
+                control={control}
+                rules={{ required: "Name is required" }}
+                render={({ field, fieldState }) => (
+                  <TextField
+                    {...field}
+                    label="Name"
+                    fullWidth
+                    error={!!fieldState.error}
+                    helperText={fieldState.error?.message}
+                  />
+                )}
+              />
+              <Controller
+                name="description"
+                control={control}
+                render={({ field, fieldState }) => (
+                  <TextField
+                    {...field}
+                    label="Description"
+                    fullWidth
+                    multiline
+                    minRows={2}
+                    error={!!fieldState.error}
+                    helperText={fieldState.error?.message}
+                  />
+                )}
+              />
+              <Controller
+                name="price"
+                control={control}
+                rules={{
+                  validate: (value) =>
+                    (!Number.isNaN(value) && value >= 0) ||
+                    "Enter a price of 0 or more",
+                }}
+                render={({ field, fieldState }) => (
+                  <TextField
+                    {...field}
+                    value={Number.isNaN(field.value) ? "" : field.value}
+                    onChange={(e) =>
+                      field.onChange(
+                        e.target.value === "" ? NaN : Number(e.target.value),
+                      )
+                    }
+                    label="Price"
+                    type="number"
+                    fullWidth
+                    error={!!fieldState.error}
+                    helperText={fieldState.error?.message}
+                  />
+                )}
+              />
+              <Controller
+                name="productTypeId"
+                control={control}
+                rules={{ required: "Product type is required" }}
+                render={({ field, fieldState }) => (
+                  <TextField
+                    {...field}
+                    onChange={(e) => field.onChange(Number(e.target.value))}
+                    label="Product type"
+                    select
+                    fullWidth
+                    error={!!fieldState.error}
+                    helperText={fieldState.error?.message}
+                  >
+                    {productTypes.map((type) => (
+                      <MenuItem key={type.id} value={type.id}>
+                        {type.name}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                )}
+              />
+            </Stack>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={closeForm}>Cancel</Button>
+            <Button type="submit" variant="contained" loading={isSaving}>
+              Save
+            </Button>
+          </DialogActions>
+        </form>
       </Dialog>
     </Stack>
   );

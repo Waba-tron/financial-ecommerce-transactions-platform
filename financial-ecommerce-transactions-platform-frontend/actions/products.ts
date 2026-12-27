@@ -22,7 +22,7 @@ export type PagedProducts = {
   hasNext: boolean;
 };
 
-export type ProductParams = {
+export type ProductValuesInput = {
   name: string;
   description: string;
   price: number;
@@ -46,13 +46,13 @@ export async function getProducts(params: {
   return apiGet<PagedProducts>(`/api/products?${query.toString()}`, "Failed to load products.");
 }
 
-export async function createProduct(product: ProductParams): Promise<ApiResponse<Product>> {
+export async function createProduct(product: ProductValuesInput): Promise<ApiResponse<Product>> {
   return apiPost<Product>("/api/products", product, "Could not save the product. Please try again.");
 }
 
 export async function updateProduct(
   id: number,
-  product: ProductParams,
+  product: ProductValuesInput,
 ): Promise<ApiResponse<Product>> {
   return apiPut<Product>(`/api/products/${id}`, product, "Could not save the product. Please try again.");
 }

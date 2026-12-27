@@ -17,14 +17,15 @@ type CartContextValue = {
 
 const CartContext = createContext<CartContextValue | null>(null);
 
-/** Stores the returned cart on success, and forwards the API message on failure. */
 function applyCart(
   response: ApiResponse<Cart | null>,
   setCart: (cart: Cart | null) => void,
 ): ApiResponse<void> {
+
   if (!response.ok) return response;
   setCart(response.data);
   return { ok: true, data: undefined };
+  
 }
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
