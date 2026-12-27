@@ -12,7 +12,8 @@ import {
   TableRow,
   Typography,
 } from "@mui/material";
-import { getMyOrders } from "@/actions/orders";
+import { LoadFailure } from "@/components/ui/LoadFailure";
+import { loadOrdersPageData } from "./loadOrdersPageData";
 
 const STATUS_LABELS: Record<number, { label: string; color: "warning" | "success" | "error" }> = {
   0: { label: "Pending", color: "warning" },
@@ -22,7 +23,13 @@ const STATUS_LABELS: Record<number, { label: string; color: "warning" | "success
 
 export default async function MyOrdersPage() {
     
-  const orders = await getMyOrders();
+  const ordersPageData = await loadOrdersPageData();
+
+  if (!ordersPageData.ok) {
+    return <LoadFailure failure={ordersPageData} title="We couldn’t load your orders" />;
+  }
+
+  const { orders } = ordersPageData.data;
 
   return (
     <Container component="main" maxWidth="md" sx={{ py: 4 }}>

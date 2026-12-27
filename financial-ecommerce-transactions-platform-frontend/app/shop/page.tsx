@@ -1,11 +1,16 @@
 import { Container, Typography } from "@mui/material";
-import { getProductTypes } from "@/actions/product-types";
 import { ProductTypeSelect } from "@/components/shop/ProductTypeSelect";
-
+import { LoadFailure } from "@/components/ui/LoadFailure";
+import { loadShopPageData } from "./loadShopPageData";
 
 export default async function ShopPage() {
+  const shopPageData = await loadShopPageData();
 
-  const productTypes = await getProductTypes();
+  if (!shopPageData.ok) {
+    return <LoadFailure failure={shopPageData} title="We couldn’t load the shop" />;
+  }
+
+  const { productTypes } = shopPageData.data;
 
   return (
     <Container component="main" maxWidth="md" sx={{ py: 4 }}>

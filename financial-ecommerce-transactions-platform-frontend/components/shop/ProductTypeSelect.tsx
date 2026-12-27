@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import {
+  Alert,
   Box,
   Button,
   CircularProgress,
@@ -40,6 +41,7 @@ export function ProductTypeSelect({
   const [page, setPage] = useState(1);
   const [result, setResult] = useState<PagedProducts | null>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const { addItem } = useCart();
   const [addingId, setAddingId] = useState<number | null>(null);
 
@@ -52,18 +54,26 @@ export function ProductTypeSelect({
     const loadProducts = async () => {
       setLoading(true);
       try {
-        const data = await getProducts({
+        const response = await getProducts({
           productTypeId: typeId ? Number(typeId) : undefined,
           search: debouncedSearch,
           page,
           pageSize: PAGE_SIZE,
         });
-        if (active) setResult(data);
+
+        if (!active) return;
+
+        if (response.ok) {
+          setResult(response.data);
+          setError(null);
+        } else {
+          setError(response.error);
+        }
 
       } finally {
 
         if (active) setLoading(false);
-        
+
       }
     };
 
@@ -87,11 +97,12 @@ export function ProductTypeSelect({
 
   const handleAdd = async (productId: number) => {
     setAddingId(productId);
-    try {
-      await addItem(productId, 1);
-    } finally {
-      setAddingId(null);
-    }
+    setError(null);
+
+    const response = await addItem(productId, 1);
+    if (!response.ok) setError(response.error);
+
+    setAddingId(null);
   };
 
   const products = result?.items ?? [];
@@ -124,6 +135,12 @@ export function ProductTypeSelect({
           onChange={(e) => handleSearchChange(e.target.value)}
         />
       </Stack>
+
+      {error && (
+        <Alert severity="error" sx={{ mt: 2 }}>
+          {error}
+        </Alert>
+      )}
 
       {loading && <CircularProgress size={24} sx={{ mt: 2 }} />}
 

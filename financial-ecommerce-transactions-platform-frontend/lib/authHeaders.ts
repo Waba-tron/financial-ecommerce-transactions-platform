@@ -1,5 +1,7 @@
 import { auth } from "@/auth";
 
+export const API_URL = process.env.ECOM_API_URL ?? "http://localhost:5041";
+
 export async function authHeaders() {
   const session = await auth();
   return {

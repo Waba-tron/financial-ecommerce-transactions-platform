@@ -28,6 +28,25 @@ export function parseApiError(body: unknown): ApiError | null {
   };
 }
 
+export type ApiSuccess<T> = { ok: true; data: T };
+
+export type ApiFailure = {
+  ok: false;
+  error: string;
+  errorCode?: string;
+  validationErrors?: Record<string, string[]>;
+};
+
+export type ApiResponse<T> = ApiSuccess<T> | ApiFailure;
+
+/** Reads an error body off a failed Response, never throwing on malformed JSON. */
+export async function readApiError(response: Response): Promise<ApiError> {
+  const body = await response.json().catch(() => null);
+  const parsed = parseApiError(body);
+
+  return { ...parsed, statusCode: parsed?.statusCode ?? response.status };
+}
+
 export function extractAuthApiError(rawErrorObject: unknown): ApiError | null {
 
   const authErrorObject = rawErrorObject as { cause?: { err?: { message?: string } }; message?: string };
@@ -39,4 +58,9 @@ export function extractAuthApiError(rawErrorObject: unknown): ApiError | null {
   } catch {
     return null;
   }
+}
+
+/** Flattens a failure's per-field validation errors into a displayable list. */
+export function validationMessages(failure: ApiFailure): string[] {
+  return Object.values(failure.validationErrors ?? {}).flat();
 }

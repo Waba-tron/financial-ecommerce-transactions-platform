@@ -1,13 +1,18 @@
 import { Container, Typography } from "@mui/material";
-import { getProducts } from "@/actions/products";
-import { getProductTypes } from "@/actions/product-types";
 import { AdminProducts } from "@/components/admin/AdminProducts";
+import { LoadFailure } from "@/components/ui/LoadFailure";
+import { loadAdminPageData } from "./loadAdminPageData";
+
+const PAGE_SIZE = 100;
 
 export default async function AdminPage() {
-  const [productsResult, productTypes] = await Promise.all([
-    getProducts({ page: 1, pageSize: 100 }),
-    getProductTypes(),
-  ]);
+  const adminPageData = await loadAdminPageData({ page: 1, pageSize: PAGE_SIZE });
+
+  if (!adminPageData.ok) {
+    return <LoadFailure failure={adminPageData} title="We couldn’t load the products" />;
+  }
+
+  const { products, productTypes } = adminPageData.data;
 
   return (
     <Container component="main" maxWidth="md" sx={{ py: 4 }}>
@@ -15,10 +20,7 @@ export default async function AdminPage() {
         Admin · Products
       </Typography>
 
-      <AdminProducts
-        initialProducts={productsResult.items}
-        productTypes={productTypes}
-      />
+      <AdminProducts initialProducts={products} productTypes={productTypes} />
     </Container>
   );
 }

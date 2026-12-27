@@ -1,8 +1,7 @@
 "use server";
 
-import { auth } from "@/auth";
-
-const API_URL = process.env.ECOM_API_URL ?? "http://localhost:5041";
+import { apiGet, apiPost } from "@/lib/apiClient";
+import type { ApiResponse } from "@/lib/apiError";
 
 export type OrderItem = {
   id: number;
@@ -23,33 +22,10 @@ export type Order = {
   items: OrderItem[];
 };
 
-export async function checkout(): Promise<Order> {
-  const session = await auth();
-  if (!session?.accessToken) throw new Error("Not authenticated.");
-
-  const res = await fetch(`${API_URL}/api/orders/checkout`, {
-    method: "POST",
-    cache: "no-store",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${session.accessToken}`,
-    },
-  });
-  if (!res.ok) throw new Error(`Failed to start checkout (${res.status})`);
-  return res.json();
+export async function checkout(): Promise<ApiResponse<Order>> {
+  return apiPost<Order>("/api/orders/checkout", undefined, "Could not start checkout. Please try again.");
 }
 
-export async function getMyOrders(): Promise<Order[]> {
-  const session = await auth();
-  if (!session?.accessToken) throw new Error("Not authenticated.");
-
-  const res = await fetch(`${API_URL}/api/orders/my-orders`, {
-    cache: "no-store",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${session.accessToken}`,
-    },
-  });
-  if (!res.ok) throw new Error(`Failed to load orders (${res.status})`);
-  return res.json();
+export async function getMyOrders(): Promise<ApiResponse<Order[]>> {
+  return apiGet<Order[]>("/api/orders/my-orders", "Failed to load your orders.");
 }

@@ -35,7 +35,7 @@ export function AuthPage({ initialMode, redirectTo }: { initialMode: AuthMode; r
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
           {subtitle}
         </Typography>
-        <Box sx={{ mt: 3 }}>{mode === "login" ? <LoginForm redirectTo={redirectTo} /> : <RegisterForm />}</Box>
+        <Box sx={{ mt: 3 }}>{mode === "login" ? <LoginForm redirectTo={redirectTo} /> : <RegisterForm redirectTo={redirectTo} />}</Box>
         <Typography variant="body2" color="text.secondary" align="center" sx={{ mt: 3 }}>
           {switchText}{" "}
           <Link

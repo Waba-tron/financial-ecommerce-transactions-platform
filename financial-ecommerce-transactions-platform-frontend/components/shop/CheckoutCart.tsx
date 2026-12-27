@@ -19,6 +19,7 @@ import {
 } from "@mui/material";
 import { useCart, useLoadCart } from "@/context/CartProvider";
 import { checkout } from "@/actions/orders";
+import type { ApiResponse } from "@/lib/apiError";
 
 export function CheckoutCart() {
   const { cart, loading, updateItem, removeItem, clearCartItems } = useCart();
@@ -31,44 +32,46 @@ export function CheckoutCart() {
 
   const itemAction = async (
     productId: number,
-    cartAction: () => Promise<void>,
+    cartAction: () => Promise<ApiResponse<void>>,
   ) => {
     setPendingId(productId);
     setError(null);
-    try {
-      await cartAction();
-    } catch {
-      setError("Something went wrong updating your cart. Please try again.");
-    } finally {
-      setPendingId(null);
-    }
+
+    const response = await cartAction();
+    if (!response.ok) setError(response.error);
+
+    setPendingId(null);
   };
 
   const handleClearItems = async () => {
     setClearing(true);
     setError(null);
-    try {
-      await clearCartItems();
-    } catch {
-      setError("Could not clear your cart. Please try again.");
-    } finally {
-      setClearing(false);
-    }
+
+    const response = await clearCartItems();
+    if (!response.ok) setError(response.error);
+
+    setClearing(false);
   };
 
   const handleCheckout = async () => {
     setCheckingOut(true);
     setError(null);
-    try {
-      const order = await checkout();
-      if (!order.checkoutUrl) {
-        throw new Error("No checkout URL returned.");
-      }
-      window.location.href = order.checkoutUrl;
-    } catch {
-      setError("Could not start checkout. Please try again.");
+
+    const response = await checkout();
+
+    if (!response.ok) {
+      setError(response.error);
       setCheckingOut(false);
+      return;
     }
+
+    if (!response.data.checkoutUrl) {
+      setError("No checkout URL returned.");
+      setCheckingOut(false);
+      return;
+    }
+
+    window.location.href = response.data.checkoutUrl;
   };
 
   if (loading && !cart) {

@@ -26,6 +26,7 @@ import {
   type ProductParams,
 } from "@/actions/products";
 import type { ProductType } from "@/components/shop/ProductTypeSelect";
+import { validationMessages } from "@/lib/apiError";
 
 type FormState = ProductParams & { id: number | null };
 
@@ -49,6 +50,7 @@ export function AdminProducts({
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<string[]>([]);
 
   const defaultTypeId = productTypes[0]?.id ?? 0;
 
@@ -75,51 +77,70 @@ export function AdminProducts({
     if (!form) return;
     setSaving(true);
     setError(null);
+    setFieldErrors([]);
 
-    try {
-      const product: ProductParams = {
-        name: form.name,
-        description: form.description,
-        price: form.price,
-        productTypeId: form.productTypeId,
-      };
+    const product: ProductParams = {
+      name: form.name,
+      description: form.description,
+      price: form.price,
+      productTypeId: form.productTypeId,
+    };
 
-      if (form.id == null) {
-        const created = await createProduct(product);
-        setProducts((prev) => [...prev, created]);
+    const response =
+      form.id == null
+        ? await createProduct(product)
+        : await updateProduct(form.id, product);
 
-      } else {
-        const updated = await updateProduct(form.id, product);
-        setProducts((prev) =>
-          prev.map((p) => (p.id === updated.id ? updated : p)),
-        );
-      }
-      
-      setForm(null);
-
-    } catch {
-      setError("Could not save the product. Please try again.");
-    } finally {
+    if (!response.ok) {
+      setError(response.error);
+      setFieldErrors(validationMessages(response));
       setSaving(false);
+      return;
     }
+
+    const saved = response.data;
+    setProducts((prev) =>
+      form.id == null
+        ? [...prev, saved]
+        : prev.map((p) => (p.id === saved.id ? saved : p)),
+    );
+
+    setForm(null);
+    setSaving(false);
   };
 
   const handleDelete = async (id: number) => {
     setDeletingId(id);
     setError(null);
-    try {
-      await deleteProduct(id);
-      setProducts((prev) => prev.filter((p) => p.id !== id));
-    } catch {
-      setError("Could not delete the product. Please try again.");
-    } finally {
-      setDeletingId(null);
+    setFieldErrors([]);
+
+    const response = await deleteProduct(id);
+
+    if (!response.ok) {
+      setError(response.error);
     }
+    else {
+      setProducts((prev) => prev.filter((p) => p.id !== id));
+      setDeletingId(null);
+
+    }
+
   };
 
   return (
     <Stack spacing={2}>
-      {error && <Alert severity="error">{error}</Alert>}
+      {error && (
+        <Alert severity="error">
+          {error}
+          {fieldErrors.length > 0 && (
+            <ul style={{ margin: "4px 0 0", paddingInlineStart: 20 }}>
+              {fieldErrors.map((message) => (
+                <li key={message}>{message}</li>
+              ))}
+            </ul>
+          )}
+        </Alert>
+      )}
 
       <Stack direction="row" sx={{ justifyContent: "flex-end" }}>
         <Button variant="contained" onClick={openCreate}>

@@ -1,8 +1,7 @@
 "use server";
 
-import { authHeaders } from "@/lib/authHeaders";
-
-const API_URL = process.env.ECOM_API_URL ?? "http://localhost:5041";
+import { apiGet } from "@/lib/apiClient";
+import type { ApiResponse } from "@/lib/apiError";
 
 export type ProductType = {
   id: number;
@@ -10,11 +9,6 @@ export type ProductType = {
   description: string | null;
 };
 
-export async function getProductTypes(): Promise<ProductType[]> {
-  const res = await fetch(`${API_URL}/api/product-types`, {
-    cache: "no-store",
-    headers: await authHeaders(),
-  });
-  if (!res.ok) throw new Error(`Failed to load product types (${res.status})`);
-  return res.json();
+export async function getProductTypes(): Promise<ApiResponse<ProductType[]>> {
+  return apiGet<ProductType[]>("/api/product-types", "Failed to load product types.");
 }
